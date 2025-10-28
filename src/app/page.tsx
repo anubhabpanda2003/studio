@@ -23,7 +23,7 @@ const defaultJavaCode = `public class BubbleSortExample {
     }
 }`;
 
-export const maxDuration = 120; // 2 minutes
+export const maxDuration = 300; // 5 minutes
 
 export default function Home() {
   const [code, setCode] = useState<string>(defaultJavaCode);

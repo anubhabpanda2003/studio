@@ -32,14 +32,9 @@ const algorithmDetectionPrompt = ai.definePrompt({
   input: {schema: AlgorithmDetectionInputSchema},
   output: {schema: AlgorithmDetectionOutputSchema},
   prompt: `You are an expert in algorithm analysis and visualization.
-
-  Given the following Java code, determine if it implements a known algorithm.
-
-  If a known algorithm is detected, identify the algorithm, provide a brief explanation, and generate data that can be used to visualize its execution.
-
-  If no known algorithm is detected, set algorithmDetected to null and leave other fields blank.
-
-  Supported Algorithms: Bubble Sort
+  Analyze the provided Java code.
+  If it implements Bubble Sort, set 'algorithmDetected' to 'Bubble Sort', provide a brief explanation, and generate the JSON visualization data.
+  If no known algorithm is detected, set 'algorithmDetected' to null.
 
   Java Code:
   {{{javaCode}}}`,
