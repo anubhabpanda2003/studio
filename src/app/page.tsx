@@ -39,7 +39,7 @@ const defaultJavaCode = `public class BubbleSortExample {
     }
 }`;
 
-async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncGenerator<Partial<T>> {
+async function* streamAIResponse<T>(readableStream: ReadableStream): AsyncGenerator<Partial<T>> {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -59,6 +59,7 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
     
     buffer += decoder.decode(value, { stream: true });
 
+    // Process buffer line-by-line for JSON objects
     let lastIndex = 0;
     while(true) {
         const nextNewline = buffer.indexOf('}', lastIndex);
@@ -73,6 +74,7 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
                 buffer = buffer.substring(nextNewline + 1);
                 lastIndex = 0;
             } catch(e) {
+                // Incomplete JSON object, wait for more data
                 lastIndex = nextNewline + 1;
             }
         } else {
@@ -83,7 +85,7 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
   }
 }
 
-export const maxDuration = 60;
+export const maxDuration = 120; // 2 minutes
 
 export default function Home() {
   const [code, setCode] = useState<string>(defaultJavaCode);
@@ -99,6 +101,10 @@ export default function Home() {
 
     try {
       const stream = await analyzeCodeStream(code);
+      if (!stream) {
+        throw new Error("The server did not return a stream.");
+      }
+      
       let finalResult: Partial<AlgorithmDetectionOutput> = {};
 
       for await (const partialResult of streamAIResponse<AlgorithmDetectionOutput>(stream)) {

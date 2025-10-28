@@ -1,21 +1,29 @@
 "use server";
 
 import { detectAndVisualizeAlgorithm } from "@/ai/flows/algorithm-detection-visualization";
-import type { AlgorithmDetectionOutput } from "@/lib/types";
 
-export async function analyzeCodeStream(code: string): Promise<ReadableStream<any>> {
+export async function analyzeCodeStream(code: string): Promise<ReadableStream> {
   if (!code) {
     throw new Error("Code cannot be empty.");
   }
 
   try {
-    // Directly call the flow function which is configured to return a stream.
-    const resultStream = await detectAndVisualizeAlgorithm({ javaCode: code });
-    return resultStream;
+    const stream = await detectAndVisualizeAlgorithm({ javaCode: code });
+
+    // Correctly pipe the Genkit stream into a new ReadableStream that Next.js can handle.
+    const readableStream = new ReadableStream({
+      async start(controller) {
+        for await (const chunk of stream) {
+          controller.enqueue(new TextEncoder().encode(JSON.stringify(chunk)));
+        }
+        controller.close();
+      },
+    });
+
+    return readableStream;
+
   } catch (error) {
     console.error("Error analyzing code with GenAI:", error);
-    // In case of an error, we can't return a stream, so we throw.
-    // The client-side will catch this.
     throw new Error("Failed to analyze code. The AI model may be temporarily unavailable.");
   }
 }
