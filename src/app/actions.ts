@@ -9,7 +9,7 @@ export async function analyzeCodeStream(code: string): Promise<ReadableStream<an
   }
 
   try {
-    // Directly call the flow function which returns a stream
+    // Directly call the flow function which is configured to return a stream.
     const resultStream = await detectAndVisualizeAlgorithm({ javaCode: code });
     return resultStream;
   } catch (error) {
