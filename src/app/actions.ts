@@ -10,11 +10,11 @@ export async function analyzeCodeStream(code: string): Promise<ReadableStream> {
   try {
     const stream = await detectAndVisualizeAlgorithm({ javaCode: code });
 
-    // Correctly pipe the Genkit stream into a new ReadableStream that Next.js can handle.
     const readableStream = new ReadableStream({
       async start(controller) {
+        const encoder = new TextEncoder();
         for await (const chunk of stream) {
-          controller.enqueue(new TextEncoder().encode(JSON.stringify(chunk)));
+          controller.enqueue(encoder.encode(JSON.stringify(chunk)));
         }
         controller.close();
       },

@@ -50,21 +50,19 @@ async function* streamAIResponse<T>(readableStream: ReadableStream): AsyncGenera
     
     buffer += decoder.decode(value, { stream: true });
 
-    // Process buffer, looking for complete JSON objects
-    while (true) {
-        const match = buffer.match(/({.*?})/);
-        if (!match) break;
-
-        const jsonString = match[1];
-        try {
-            const parsed = JSON.parse(jsonString);
-            yield parsed;
-            buffer = buffer.substring(buffer.indexOf(jsonString) + jsonString.length);
-        } catch (e) {
-            // Incomplete JSON object, break and wait for more data
-            break;
-        }
+    // Process buffer, looking for complete JSON objects delimited by `\n`
+    // This is a more robust way to handle streaming JSON than simple regex.
+    const parts = buffer.split('\n');
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
+      if (part.trim() === "") continue;
+      try {
+        yield JSON.parse(part);
+      } catch (e) {
+        console.warn("Could not parse stream chunk:", part, e);
+      }
     }
+    buffer = parts[parts.length - 1];
   }
 }
 
@@ -103,7 +101,7 @@ export default function Home() {
       }
 
     } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
+      const errorMessage = e instanceof Error ? e.message : "An unexpected error occurred.";
       setError(errorMessage);
       toast({
         variant: "destructive",
