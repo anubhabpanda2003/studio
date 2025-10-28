@@ -12,8 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 const defaultJavaCode = `public class SimpleBubbleSort {
     void bubbleSort(int arr[]) {
         int n = arr.length;
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n - 1; j++) {
                 if (arr[j] > arr[j + 1]) {
                     int temp = arr[j];
                     arr[j] = arr[j + 1];
@@ -21,12 +21,6 @@ const defaultJavaCode = `public class SimpleBubbleSort {
                 }
             }
         }
-    }
-
-    public static void main(String args[]) {
-        SimpleBubbleSort ob = new SimpleBubbleSort();
-        int arr[] = {5, 1, 4, 2, 8};
-        ob.bubbleSort(arr);
     }
 }`;
 
@@ -50,19 +44,16 @@ async function* streamAIResponse<T>(readableStream: ReadableStream): AsyncGenera
     
     buffer += decoder.decode(value, { stream: true });
 
-    // Process buffer, looking for complete JSON objects delimited by `\n`
-    // This is a more robust way to handle streaming JSON than simple regex.
-    const parts = buffer.split('\n');
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (part.trim() === "") continue;
-      try {
-        yield JSON.parse(part);
-      } catch (e) {
-        console.warn("Could not parse stream chunk:", part, e);
-      }
+    // Process buffer, attempting to parse complete JSON objects.
+    // This is a simplified way to handle streaming JSON. For more robust parsing,
+    // you might need a delimiter-based approach if multiple objects are sent in one chunk.
+    try {
+      const parsed = JSON.parse(buffer);
+      yield parsed;
+      buffer = ""; // Clear buffer after successful parse
+    } catch (e) {
+      // Incomplete JSON object, wait for more chunks.
     }
-    buffer = parts[parts.length - 1];
   }
 }
 
