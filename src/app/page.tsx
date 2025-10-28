@@ -9,18 +9,22 @@ import { analyzeCode } from "@/app/actions";
 import type { AlgorithmDetectionOutput } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
-const defaultJavaCode = `public class FactorialExample {
-    public int factorial(int n) {
-        if (n == 0) {
-            return 1;
+const defaultJavaCode = `public class FibonacciExample {
+    // Method to calculate the nth Fibonacci number
+    public int nthFibonacci(int n){
+        // Base case: if n is 0 or 1, return n
+        if (n <= 1){
+            return n;
         }
-        return n * factorial(n - 1);
+
+        // Recursive case: sum of the two preceding Fibonacci numbers
+        return nthFibonacci(n - 1) + nthFibonacci(n - 2);
     }
-    
+
     // Main method to test
     public static void main(String[] args) {
-        FactorialExample ex = new FactorialExample();
-        ex.factorial(5);
+        FibonacciExample ex = new FibonacciExample();
+        ex.nthFibonacci(5); // Example call
     }
 }`;
 

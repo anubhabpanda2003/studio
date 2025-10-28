@@ -20,7 +20,7 @@ const WelcomeSplash: React.FC<WelcomeSplashProps> = ({ message }) => {
                     {message || "Write some Java code in the editor, then click 'Run' to see a visual analysis of your algorithms."}
                 </p>
                 <div className="mt-6 text-left text-xs text-muted-foreground space-y-2 bg-muted/50 p-4 rounded-lg">
-                    <p><span className="font-bold">Supported Algorithms:</span> Bubble Sort, Factorial (Recursion)</p>
+                    <p><span className="font-bold">Supported Algorithms:</span> Bubble Sort, Factorial (Recursion), Fibonacci (Recursion)</p>
                     <p><span className="font-bold">Coming Soon:</span> Error Flow Visualization, and more!</p>
                 </div>
             </CardContent>

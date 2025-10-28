@@ -79,8 +79,9 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading
             return <BubbleSortAnimation data={bubbleSortData} explanation={analysisResult.explanation} />;
 
           case 'Factorial':
+          case 'Fibonacci':
             const recursionData = JSON.parse(analysisResult.visualizationData) as RecursionTreeVisualizationData;
-            if (!recursionData.tree) throw new Error("Missing tree for Factorial");
+            if (!recursionData.tree) throw new Error("Missing tree for Factorial/Fibonacci");
             return <RecursionTree data={recursionData} explanation={analysisResult.explanation} />;
           
           default:
