@@ -57,10 +57,8 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
       break;
     }
     
-    // value can be a Uint8Array or a string depending on the environment.
-    buffer += typeof value === 'string' ? value : decoder.decode(value, { stream: true });
+    buffer += decoder.decode(value, { stream: true });
 
-    // Handle multiple JSON objects in a single chunk
     let lastIndex = 0;
     while(true) {
         const nextNewline = buffer.indexOf('}', lastIndex);
@@ -70,16 +68,14 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
         
         if (jsonString.trim()) {
             try {
-                yield JSON.parse(jsonString);
-                // Move buffer past the parsed chunk
+                const parsed = JSON.parse(jsonString);
+                yield parsed;
                 buffer = buffer.substring(nextNewline + 1);
                 lastIndex = 0;
             } catch(e) {
-                // Incomplete JSON object, wait for more data
                 lastIndex = nextNewline + 1;
             }
         } else {
-             // Empty string, just advance
              buffer = buffer.substring(nextNewline + 1);
              lastIndex = 0;
         }
@@ -87,6 +83,7 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncG
   }
 }
 
+export const maxDuration = 60;
 
 export default function Home() {
   const [code, setCode] = useState<string>(defaultJavaCode);
@@ -105,12 +102,10 @@ export default function Home() {
       let finalResult: Partial<AlgorithmDetectionOutput> = {};
 
       for await (const partialResult of streamAIResponse<AlgorithmDetectionOutput>(stream)) {
-        // Merge partial results into the current state for a smooth update
         setAnalysisResult(current => ({ ...current, ...partialResult } as AlgorithmDetectionOutput));
         finalResult = { ...finalResult, ...partialResult };
       }
       
-      // After streaming is complete, check the final result
       if (finalResult && !finalResult.algorithmDetected) {
         toast({
             title: "Analysis Complete",
