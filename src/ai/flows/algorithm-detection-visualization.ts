@@ -35,14 +35,14 @@ const algorithmDetectionPrompt = ai.definePrompt({
 
   Given the following Java code, determine if it implements a known algorithm.
 
-  If a known algorithm is detected, identify the algorithm, provide a brief explanation, and generate data that can be used to visualize its execution using D3.js or React-Flow.
+  If a known algorithm is detected, identify the algorithm, provide a brief explanation, and generate data that can be used to visualize its execution.
 
   If no known algorithm is detected, set algorithmDetected to null and leave other fields blank.
 
   Supported Algorithms: Bubble Sort
 
   Java Code:
-  {{javaCode}}`,
+  {{{javaCode}}}`,
 });
 
 const detectAndVisualizeAlgorithmFlow = ai.defineFlow(
