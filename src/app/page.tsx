@@ -53,11 +53,34 @@ export default function Home() {
 
     try {
       const stream = await analyzeCodeStream(code);
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
       let finalResult: AlgorithmDetectionOutput | null = null;
+      let buffer = '';
 
-      for await (const partialResult of stream) {
-        setAnalysisResult(current => ({...current, ...partialResult}));
-        finalResult = {...(current || {}), ...partialResult} as AlgorithmDetectionOutput;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        
+        // This assumes chunks are JSON objects separated by newlines.
+        // Adjust if the streaming format from the flow is different.
+        const parts = buffer.split('\n');
+        
+        for (let i = 0; i < parts.length - 1; i++) {
+          const part = parts[i];
+          if (part) {
+            try {
+              const partialResult = JSON.parse(part);
+              setAnalysisResult(current => ({...current, ...partialResult}));
+              finalResult = {...(finalResult || {}), ...partialResult} as AlgorithmDetectionOutput;
+            } catch (e) {
+              console.warn('Failed to parse stream chunk:', part);
+            }
+          }
+        }
+        buffer = parts[parts.length - 1];
       }
 
       if (finalResult && !finalResult.algorithmDetected) {
