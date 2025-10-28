@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from 'react';
-import type { AlgorithmDetectionOutput, BubbleSortVisualizationData } from '@/lib/types';
+import type { AlgorithmDetectionOutput, BubbleSortVisualizationData, RecursionTreeVisualizationData } from '@/lib/types';
 import WelcomeSplash from './welcome-splash';
 import BubbleSortAnimation from './bubble-sort-animation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertTriangle, Info } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import RecursionTree from './recursion-tree';
 
 interface AnalysisPanelProps {
   analysisResult: AlgorithmDetectionOutput | null;
@@ -53,37 +54,39 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading
     }
     
     if (analysisResult) {
-      if (analysisResult.algorithmDetected === 'Bubble Sort') {
-        if (!analysisResult.visualizationData) {
-            return (
-              <div className="p-6">
-                <Alert>
-                  <Info className="h-4 w-4" />
-                  <AlertTitle>Analysis Incomplete</AlertTitle>
-                  <AlertDescription>
-                    {analysisResult.explanation || 'Bubble Sort was detected, but the AI could not generate visualization steps. This might happen with complex or incomplete code.'}
-                  </AlertDescription>
-                </Alert>
-              </div>
-            );
+      if (!analysisResult.visualizationData) {
+        const message = analysisResult.algorithmDetected
+            ? `${analysisResult.algorithmDetected} was detected, but the AI could not generate visualization steps. This might happen with complex or incomplete code.`
+            : 'Analysis complete. No supported algorithm detected for visualization.';
+        return (
+          <div className="p-6">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertTitle>Analysis Incomplete</AlertTitle>
+              <AlertDescription>
+                {analysisResult.explanation || message}
+              </AlertDescription>
+            </Alert>
+          </div>
+        );
+      }
+      
+      try {
+        switch (analysisResult.algorithmDetected) {
+          case 'Bubble Sort':
+            const bubbleSortData = JSON.parse(analysisResult.visualizationData) as BubbleSortVisualizationData;
+            if (!bubbleSortData.steps || bubbleSortData.steps.length === 0) throw new Error("Missing steps for Bubble Sort");
+            return <BubbleSortAnimation data={bubbleSortData} explanation={analysisResult.explanation} />;
+
+          case 'Factorial':
+            const recursionData = JSON.parse(analysisResult.visualizationData) as RecursionTreeVisualizationData;
+            if (!recursionData.tree) throw new Error("Missing tree for Factorial");
+            return <RecursionTree data={recursionData} explanation={analysisResult.explanation} />;
+          
+          default:
+             return <WelcomeSplash message="Analysis complete. No supported algorithm detected for visualization." />;
         }
-        try {
-          const vizData = JSON.parse(analysisResult.visualizationData || '{}') as BubbleSortVisualizationData;
-          if (!vizData.steps || vizData.steps.length === 0) {
-            return (
-              <div className="p-6">
-                <Alert>
-                  <Info className="h-4 w-4" />
-                  <AlertTitle>Analysis Incomplete</AlertTitle>
-                  <AlertDescription>
-                    {analysisResult.explanation || 'Bubble Sort was detected, but the AI could not generate visualization steps. This might happen with complex or incomplete code.'}
-                  </AlertDescription>
-                </Alert>
-              </div>
-            );
-          }
-          return <BubbleSortAnimation data={vizData} explanation={analysisResult.explanation} />;
-        } catch (e) {
+      } catch (e) {
           return (
              <div className="p-6">
                 <Alert variant="destructive">
@@ -93,9 +96,6 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading
                 </Alert>
             </div>
           );
-        }
-      } else if (analysisResult.algorithmDetected === null) {
-        return <WelcomeSplash message="Analysis complete. No supported algorithm detected for visualization." />;
       }
     }
 

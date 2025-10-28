@@ -33,8 +33,36 @@ const algorithmDetectionPrompt = ai.definePrompt({
   output: {schema: AlgorithmDetectionOutputSchema},
   prompt: `You are an expert in algorithm analysis and visualization.
   Analyze the provided Java code.
-  If it implements Bubble Sort, set 'algorithmDetected' to 'Bubble Sort', provide a brief explanation, and generate the JSON visualization data.
-  If no known algorithm is detected, set 'algorithmDetected' to null.
+  - If it implements Bubble Sort, set 'algorithmDetected' to 'Bubble Sort', provide an explanation, and generate JSON for the visualization steps.
+  - If it implements a recursive Factorial function, set 'algorithmDetected' to 'Factorial', provide an explanation, and generate a JSON tree structure for the recursion tree visualization.
+  - If no known algorithm is detected, set 'algorithmDetected' to null.
+
+  Visualization format for Bubble Sort should be:
+  {
+    "initialArray": [5, 1, 4, 2, 8],
+    "steps": [
+      { "array": [1, 5, 4, 2, 8], "compare": [0, 1], "swap": true, "sorted_upto": 5 },
+      ...
+    ]
+  }
+
+  Visualization format for Factorial recursion tree should be a JSON object like this, representing the call stack:
+  {
+    "tree": {
+      "id": "1",
+      "call": "factorial(5)",
+      "value": 120,
+      "children": [
+        {
+          "id": "2",
+          "call": "factorial(4)",
+          "value": 24,
+          "children": [...]
+        }
+      ]
+    }
+  }
+
 
   Java Code:
   {{{javaCode}}}`,
