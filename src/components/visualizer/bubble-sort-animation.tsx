@@ -60,7 +60,7 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data, explana
       </CardHeader>
       <CardContent>
         <div className="relative w-full h-64 flex items-end justify-center gap-1 bg-secondary/30 rounded-md p-2 mb-4">
-          {currentStep && currentStep.array.map((value, index) => (
+          {currentStep && currentStep.array && currentStep.array.map((value, index) => (
             <div
               key={index}
               className={`flex-1 rounded-t-sm transition-all duration-300 ${getBarColor(index)}`}
