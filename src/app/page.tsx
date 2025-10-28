@@ -39,6 +39,46 @@ const defaultJavaCode = `public class BubbleSortExample {
     }
 }`;
 
+async function* streamJsonObjects<T>(readableStream: ReadableStream<any>): AsyncGenerator<T> {
+  const reader = readableStream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      if (buffer) {
+        try {
+          yield JSON.parse(buffer);
+        } catch (e) {
+          console.warn('Failed to parse final stream chunk:', buffer);
+        }
+      }
+      break;
+    }
+
+    buffer += decoder.decode(value, { stream: true });
+    
+    // Process any complete JSON objects in the buffer
+    let lastNewline = buffer.lastIndexOf('\n');
+    if (lastNewline !== -1) {
+      const completeJsons = buffer.substring(0, lastNewline);
+      buffer = buffer.substring(lastNewline + 1);
+      
+      const parts = completeJsons.split('\n');
+      for (const part of parts) {
+        if (part) {
+          try {
+            yield JSON.parse(part);
+          } catch (e) {
+            console.warn('Failed to parse stream chunk:', part);
+          }
+        }
+      }
+    }
+  }
+}
+
 export default function Home() {
   const [code, setCode] = useState<string>(defaultJavaCode);
   const [analysisResult, setAnalysisResult] = useState<AlgorithmDetectionOutput | null>(null);
@@ -53,34 +93,11 @@ export default function Home() {
 
     try {
       const stream = await analyzeCodeStream(code);
-      const reader = stream.getReader();
-      const decoder = new TextDecoder();
       let finalResult: AlgorithmDetectionOutput | null = null;
-      let buffer = '';
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        
-        // This assumes chunks are JSON objects separated by newlines.
-        // Adjust if the streaming format from the flow is different.
-        const parts = buffer.split('\n');
-        
-        for (let i = 0; i < parts.length - 1; i++) {
-          const part = parts[i];
-          if (part) {
-            try {
-              const partialResult = JSON.parse(part);
-              setAnalysisResult(current => ({...current, ...partialResult}));
-              finalResult = {...(finalResult || {}), ...partialResult} as AlgorithmDetectionOutput;
-            } catch (e) {
-              console.warn('Failed to parse stream chunk:', part);
-            }
-          }
-        }
-        buffer = parts[parts.length - 1];
+      for await (const partialResult of streamJsonObjects<AlgorithmDetectionOutput>(stream)) {
+        setAnalysisResult(current => ({...current, ...partialResult}));
+        finalResult = {...(finalResult || {}), ...partialResult} as AlgorithmDetectionOutput;
       }
 
       if (finalResult && !finalResult.algorithmDetected) {
