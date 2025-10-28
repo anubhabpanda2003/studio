@@ -8,12 +8,14 @@ import { Slider } from '@/components/ui/slider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Play, Pause, RotateCcw, FastForward, SlidersHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface BubbleSortAnimationProps {
   data: BubbleSortVisualizationData;
+  explanation?: string;
 }
 
-const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
+const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data, explanation }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [speed, setSpeed] = useState(500);
@@ -30,7 +32,7 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
     }
   }, [isPlaying, stepIndex, data.steps.length, speed]);
   
-  const getBarColor = (index: number, value: number) => {
+  const getBarColor = (index: number) => {
     if (stepIndex === data.steps.length - 1) {
        return 'bg-green-500';
     }
@@ -44,7 +46,8 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
   }
 
   return (
-    <Card className="m-4 shadow-lg">
+    <div className="p-4">
+    <Card className="shadow-lg">
       <CardHeader>
         <CardTitle className="font-headline flex items-center justify-between">
           Bubble Sort Visualization
@@ -59,7 +62,7 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
           {currentStep.array.map((value, index) => (
             <div
               key={index}
-              className={`flex-1 rounded-t-sm transition-all duration-300 ${getBarColor(index, value)}`}
+              className={`flex-1 rounded-t-sm transition-all duration-300 ${getBarColor(index)}`}
               style={{ height: `${(value / maxValue) * 95 + 5}%` }}
               title={`Value: ${value}`}
             >
@@ -77,7 +80,7 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
             <Button size="icon" variant="ghost" onClick={() => setIsPlaying(!isPlaying)}>
               {isPlaying ? <Pause /> : <Play />}
             </Button>
-            <Button size="icon" variant="ghost" onClick={() => setStepIndex(0)}>
+            <Button size="icon" variant="ghost" onClick={() => { setStepIndex(0); setIsPlaying(true); }}>
               <RotateCcw />
             </Button>
           </div>
@@ -95,6 +98,19 @@ const BubbleSortAnimation: React.FC<BubbleSortAnimationProps> = ({ data }) => {
         </div>
       </CardContent>
     </Card>
+      {explanation && (
+        <Accordion type="single" collapsible className="w-full mt-4">
+            <AccordionItem value="item-1">
+                <AccordionTrigger>Algorithm Explanation</AccordionTrigger>
+                <AccordionContent>
+                    <div className="p-4 bg-secondary/30 rounded-md">
+                        <p className="text-sm text-secondary-foreground">{explanation}</p>
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+      )}
+    </div>
   );
 };
 

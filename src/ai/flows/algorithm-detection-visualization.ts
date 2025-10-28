@@ -17,13 +17,19 @@ const AlgorithmDetectionInputSchema = z.object({
 export type AlgorithmDetectionInput = z.infer<typeof AlgorithmDetectionInputSchema>;
 
 const AlgorithmDetectionOutputSchema = z.object({
-  algorithmDetected: z.string().describe('The algorithm detected in the code, if any.  Null if no supported algorithm is detected.'),
+  algorithmDetected: z.string().describe('The algorithm detected in the code, if any.  Null if no supported algorithm is detected.').optional(),
+  explanation: z.string().describe('An explanation of the detected algorithm.').optional(),
   visualizationData: z.string().optional().describe('Data needed to visualize the algorithm, in a format suitable for D3.js or React-Flow. Only populated if algorithmDetected is non-null.'),
 });
 export type AlgorithmDetectionOutput = z.infer<typeof AlgorithmDetectionOutputSchema>;
 
 export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput): Promise<AlgorithmDetectionOutput> {
   return detectAndVisualizeAlgorithmFlow(input);
+}
+
+export async function detectAndVisualizeAlgorithmStream(input: AlgorithmDetectionInput): Promise<ReadableStream<AlgorithmDetectionOutput>> {
+    const { stream } = detectAndVisualizeAlgorithmFlow(input, { stream: true });
+    return stream;
 }
 
 const algorithmDetectionPrompt = ai.definePrompt({
@@ -34,9 +40,9 @@ const algorithmDetectionPrompt = ai.definePrompt({
 
   Given the following Java code, determine if it implements a known algorithm.
 
-  If a known algorithm is detected, identify the algorithm and generate data that can be used to visualize its execution using D3.js or React-Flow.
+  If a known algorithm is detected, identify the algorithm, provide a brief explanation, and generate data that can be used to visualize its execution using D3.js or React-Flow.
 
-  If no known algorithm is detected, set algorithmDetected to null and leave visualizationData blank.
+  If no known algorithm is detected, set algorithmDetected to null and leave other fields blank.
 
   Supported Algorithms: Bubble Sort
 
@@ -53,8 +59,17 @@ const detectAndVisualizeAlgorithmFlow = ai.defineFlow(
     inputSchema: AlgorithmDetectionInputSchema,
     outputSchema: AlgorithmDetectionOutputSchema,
   },
-  async input => {
-    const {output} = await algorithmDetectionPrompt(input);
-    return output!;
+  async (input, streamingCallback) => {
+    
+    if (streamingCallback) {
+        const {stream, response} = await algorithmDetectionPrompt(input, {stream: true});
+        for await (const chunk of stream) {
+            streamingCallback(chunk);
+        }
+        return (await response).output!;
+    } else {
+        const {output} = await algorithmDetectionPrompt(input);
+        return output!;
+    }
   }
 );

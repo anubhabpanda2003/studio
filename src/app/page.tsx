@@ -5,7 +5,7 @@ import { useState } from "react";
 import AppHeader from "@/components/layout/app-header";
 import JavaEditor from "@/components/editor/java-editor";
 import AnalysisPanel from "@/components/visualizer/analysis-panel";
-import { analyzeCode } from "@/app/actions";
+import { analyzeCodeStream } from "@/app/actions";
 import type { AlgorithmDetectionOutput } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -50,15 +50,23 @@ export default function Home() {
     setIsLoading(true);
     setError(null);
     setAnalysisResult(null);
+
     try {
-      const result = await analyzeCode(code);
-      if (!result.algorithmDetected) {
+      const stream = await analyzeCodeStream(code);
+      let finalResult: AlgorithmDetectionOutput | null = null;
+
+      for await (const partialResult of stream) {
+        setAnalysisResult(current => ({...current, ...partialResult}));
+        finalResult = {...(current || {}), ...partialResult} as AlgorithmDetectionOutput;
+      }
+
+      if (finalResult && !finalResult.algorithmDetected) {
         toast({
             title: "Analysis Complete",
             description: "No supported algorithm detected for visualization.",
         });
       }
-      setAnalysisResult(result);
+
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : "An unknown error occurred.";
       setError(errorMessage);

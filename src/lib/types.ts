@@ -1,5 +1,6 @@
 export type AlgorithmDetectionOutput = {
-  algorithmDetected: string | null;
+  algorithmDetected?: string | null;
+  explanation?: string;
   visualizationData?: string;
 };
 
