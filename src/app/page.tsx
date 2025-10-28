@@ -39,19 +39,21 @@ const defaultJavaCode = `public class BubbleSortExample {
     }
 }`;
 
-async function* streamJsonObjects<T>(readableStream: ReadableStream<any>): AsyncGenerator<T> {
+
+// Helper to process the stream from the AI
+async function* streamAIResponse<T>(readableStream: ReadableStream<Uint8Array>): AsyncGenerator<Partial<T>> {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder();
-  let buffer = '';
+  let buffer = "";
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) {
-      if (buffer) {
+      if (buffer.length > 0) {
         try {
           yield JSON.parse(buffer);
         } catch (e) {
-          console.warn('Failed to parse final stream chunk:', buffer);
+          console.warn("Could not parse final chunk of stream:", buffer, e);
         }
       }
       break;
@@ -59,25 +61,24 @@ async function* streamJsonObjects<T>(readableStream: ReadableStream<any>): Async
 
     buffer += decoder.decode(value, { stream: true });
     
-    // Process any complete JSON objects in the buffer
-    let lastNewline = buffer.lastIndexOf('\n');
-    if (lastNewline !== -1) {
-      const completeJsons = buffer.substring(0, lastNewline);
-      buffer = buffer.substring(lastNewline + 1);
-      
-      const parts = completeJsons.split('\n');
-      for (const part of parts) {
-        if (part) {
-          try {
-            yield JSON.parse(part);
-          } catch (e) {
-            console.warn('Failed to parse stream chunk:', part);
-          }
+    // Check for one or more complete JSON objects
+    const parts = buffer.split('\n');
+    
+    // The last part might be incomplete, so we keep it in the buffer
+    buffer = parts.pop() || '';
+
+    for (const part of parts) {
+      if (part.trim()) {
+        try {
+          yield JSON.parse(part);
+        } catch (e) {
+          console.warn("Could not parse JSON chunk from stream:", part, e);
         }
       }
     }
   }
 }
+
 
 export default function Home() {
   const [code, setCode] = useState<string>(defaultJavaCode);
@@ -93,13 +94,15 @@ export default function Home() {
 
     try {
       const stream = await analyzeCodeStream(code);
-      let finalResult: AlgorithmDetectionOutput | null = null;
+      let finalResult: Partial<AlgorithmDetectionOutput> = {};
 
-      for await (const partialResult of streamJsonObjects<AlgorithmDetectionOutput>(stream)) {
-        setAnalysisResult(current => ({...current, ...partialResult}));
-        finalResult = {...(finalResult || {}), ...partialResult} as AlgorithmDetectionOutput;
+      for await (const partialResult of streamAIResponse<AlgorithmDetectionOutput>(stream)) {
+        // Merge partial results into the current state for a smooth update
+        setAnalysisResult(current => ({ ...current, ...partialResult } as AlgorithmDetectionOutput));
+        finalResult = { ...finalResult, ...partialResult };
       }
-
+      
+      // After streaming is complete, check the final result
       if (finalResult && !finalResult.algorithmDetected) {
         toast({
             title: "Analysis Complete",

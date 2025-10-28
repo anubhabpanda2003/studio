@@ -17,16 +17,18 @@ export async function analyzeCode(code: string): Promise<AlgorithmDetectionOutpu
   }
 }
 
-export async function analyzeCodeStream(code: string): Promise<ReadableStream<AlgorithmDetectionOutput>> {
+export async function analyzeCodeStream(code: string): Promise<ReadableStream<Uint8Array>> {
   if (!code) {
     throw new Error("Code cannot be empty.");
   }
 
   try {
-    const stream = await detectAndVisualizeAlgorithmStream({ javaCode: code });
-    return stream;
+    // Directly return the stream from the flow
+    return await detectAndVisualizeAlgorithmStream({ javaCode: code });
   } catch (error) {
     console.error("Error analyzing code with GenAI:", error);
+    // In case of an error, we can't return a stream, so we throw.
+    // The client-side will catch this.
     throw new Error("Failed to analyze code. The AI model may be temporarily unavailable.");
   }
 }

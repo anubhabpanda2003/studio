@@ -27,8 +27,8 @@ export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput
   return detectAndVisualizeAlgorithmFlow(input);
 }
 
-export async function detectAndVisualizeAlgorithmStream(input: AlgorithmDetectionInput): Promise<ReadableStream<AlgorithmDetectionOutput>> {
-    const { stream } = detectAndVisualizeAlgorithmFlow(input, { stream: true });
+export async function detectAndVisualizeAlgorithmStream(input: AlgorithmDetectionInput): Promise<ReadableStream> {
+    const { stream } = await detectAndVisualizeAlgorithmFlow(input, { stream: true });
     return stream;
 }
 
