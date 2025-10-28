@@ -23,8 +23,8 @@ const AlgorithmDetectionOutputSchema = z.object({
 });
 export type AlgorithmDetectionOutput = z.infer<typeof AlgorithmDetectionOutputSchema>;
 
-export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput) {
-  return await detectAndVisualizeAlgorithmFlow(input, { stream: true });
+export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput): Promise<AlgorithmDetectionOutput> {
+  return await detectAndVisualizeAlgorithmFlow(input);
 }
 
 const algorithmDetectionPrompt = ai.definePrompt({
@@ -50,10 +50,9 @@ const detectAndVisualizeAlgorithmFlow = ai.defineFlow(
     name: 'detectAndVisualizeAlgorithmFlow',
     inputSchema: AlgorithmDetectionInputSchema,
     outputSchema: AlgorithmDetectionOutputSchema,
-    stream: true
   },
   async (input) => {
-    const { stream } = await algorithmDetectionPrompt(input, {stream: true});
-    return stream;
+    const {output} = await algorithmDetectionPrompt(input);
+    return output!;
   }
 );

@@ -17,17 +17,26 @@ interface AnalysisPanelProps {
 
 const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading, error }) => {
   const renderContent = () => {
-    if (isLoading && !analysisResult) {
+    if (isLoading) {
       return (
         <div className="p-6 space-y-4">
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-48 w-full" />
-          <div className="flex justify-between">
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-1/2" />
-            <Skeleton className="h-10 w-24" />
-          </div>
-        </div>
+          <Card>
+              <CardHeader>
+                  <CardTitle>
+                      <Skeleton className="h-8 w-1/3" />
+                  </CardTitle>
+              </CardHeader>
+              <CardContent>
+                  <div className="space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>
+                  <Skeleton className="h-48 w-full mt-4" />
+                  <div className="flex justify-between mt-4">
+                      <Skeleton className="h-10 w-24" />
+                      <Skeleton className="h-10 w-1/2" />
+                      <Skeleton className="h-10 w-24" />
+                  </div>
+              </CardContent>
+          </Card>
+      </div>
       );
     }
 
@@ -47,18 +56,16 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading
       if (analysisResult.algorithmDetected === 'Bubble Sort') {
         if (!analysisResult.visualizationData) {
             return (
-                <div className="p-6 space-y-4">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{analysisResult.algorithmDetected}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p>{analysisResult.explanation}</p>
-                            <Skeleton className="h-48 w-full mt-4" />
-                        </CardContent>
-                    </Card>
-                </div>
-            )
+              <div className="p-6">
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertTitle>Analysis Incomplete</AlertTitle>
+                  <AlertDescription>
+                    {analysisResult.explanation || 'Bubble Sort was detected, but the AI could not generate visualization steps. This might happen with complex or incomplete code.'}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            );
         }
         try {
           const vizData = JSON.parse(analysisResult.visualizationData || '{}') as BubbleSortVisualizationData;
@@ -89,22 +96,6 @@ const AnalysisPanel: React.FC<AnalysisPanelProps> = ({ analysisResult, isLoading
         }
       } else if (analysisResult.algorithmDetected === null) {
         return <WelcomeSplash message="Analysis complete. No supported algorithm detected for visualization." />;
-      } else if (isLoading && analysisResult) {
-        return (
-             <div className="p-6 space-y-4">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {analysisResult.algorithmDetected ? analysisResult.algorithmDetected : <Skeleton className="h-8 w-1/3" />}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {analysisResult.explanation ? <p>{analysisResult.explanation}</p> : <div className="space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /></div>}
-                        <Skeleton className="h-48 w-full mt-4" />
-                    </CardContent>
-                </Card>
-            </div>
-        )
       }
     }
 

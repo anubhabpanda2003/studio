@@ -1,27 +1,16 @@
 "use server";
 
 import { detectAndVisualizeAlgorithm } from "@/ai/flows/algorithm-detection-visualization";
+import type { AlgorithmDetectionOutput } from "@/lib/types";
 
-export async function analyzeCodeStream(code: string): Promise<ReadableStream> {
+export async function analyzeCode(code: string): Promise<AlgorithmDetectionOutput> {
   if (!code) {
     throw new Error("Code cannot be empty.");
   }
 
   try {
-    const stream = await detectAndVisualizeAlgorithm({ javaCode: code });
-
-    const readableStream = new ReadableStream({
-      async start(controller) {
-        const encoder = new TextEncoder();
-        for await (const chunk of stream) {
-          controller.enqueue(encoder.encode(JSON.stringify(chunk)));
-        }
-        controller.close();
-      },
-    });
-
-    return readableStream;
-
+    const result = await detectAndVisualizeAlgorithm({ javaCode: code });
+    return result;
   } catch (error) {
     console.error("Error analyzing code with GenAI:", error);
     throw new Error("Failed to analyze code. The AI model may be temporarily unavailable.");

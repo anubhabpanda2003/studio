@@ -5,57 +5,23 @@ import { useState } from "react";
 import AppHeader from "@/components/layout/app-header";
 import JavaEditor from "@/components/editor/java-editor";
 import AnalysisPanel from "@/components/visualizer/analysis-panel";
-import { analyzeCodeStream } from "@/app/actions";
+import { analyzeCode } from "@/app/actions";
 import type { AlgorithmDetectionOutput } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
-const defaultJavaCode = `public class SimpleBubbleSort {
+const defaultJavaCode = `public class BubbleSortExample {
     void bubbleSort(int arr[]) {
         int n = arr.length;
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n - 1; j++) {
-                if (arr[j] > arr[j + 1]) {
+        for (int i = 0; i < n-1; i++)
+            for (int j = 0; j < n-i-1; j++)
+                if (arr[j] > arr[j+1])
+                {
                     int temp = arr[j];
-                    arr[j] = arr[j + 1];
-                    arr[j + 1] = temp;
+                    arr[j] = arr[j+1];
+                    arr[j+1] = temp;
                 }
-            }
-        }
     }
 }`;
-
-async function* streamAIResponse<T>(readableStream: ReadableStream): AsyncGenerator<Partial<T>> {
-  const reader = readableStream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      if (buffer.length > 0) {
-        try {
-          yield JSON.parse(buffer);
-        } catch (e) {
-          console.warn("Could not parse final chunk of stream:", buffer, e);
-        }
-      }
-      break;
-    }
-    
-    buffer += decoder.decode(value, { stream: true });
-
-    // Process buffer, attempting to parse complete JSON objects.
-    // This is a simplified way to handle streaming JSON. For more robust parsing,
-    // you might need a delimiter-based approach if multiple objects are sent in one chunk.
-    try {
-      const parsed = JSON.parse(buffer);
-      yield parsed;
-      buffer = ""; // Clear buffer after successful parse
-    } catch (e) {
-      // Incomplete JSON object, wait for more chunks.
-    }
-  }
-}
 
 export const maxDuration = 120; // 2 minutes
 
@@ -72,19 +38,10 @@ export default function Home() {
     setAnalysisResult(null);
 
     try {
-      const stream = await analyzeCodeStream(code);
-      if (!stream) {
-        throw new Error("The server did not return a stream.");
-      }
+      const result = await analyzeCode(code);
+      setAnalysisResult(result);
       
-      let finalResult: Partial<AlgorithmDetectionOutput> = {};
-
-      for await (const partialResult of streamAIResponse<AlgorithmDetectionOutput>(stream)) {
-        setAnalysisResult(current => ({ ...current, ...partialResult } as AlgorithmDetectionOutput));
-        finalResult = { ...finalResult, ...partialResult };
-      }
-      
-      if (finalResult && !finalResult.algorithmDetected) {
+      if (result && !result.algorithmDetected) {
         toast({
             title: "Analysis Complete",
             description: "No supported algorithm detected for visualization.",
