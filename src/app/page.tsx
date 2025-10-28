@@ -9,32 +9,23 @@ import { analyzeCodeStream } from "@/app/actions";
 import type { AlgorithmDetectionOutput } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 
-const defaultJavaCode = `public class BubbleSortExample {
-    // An optimized version of bubble sort
+const defaultJavaCode = `public class SimpleBubbleSort {
     void bubbleSort(int arr[]) {
         int n = arr.length;
-        boolean swapped;
         for (int i = 0; i < n - 1; i++) {
-            swapped = false;
             for (int j = 0; j < n - i - 1; j++) {
                 if (arr[j] > arr[j + 1]) {
-                    // swap arr[j] and arr[j+1]
                     int temp = arr[j];
                     arr[j] = arr[j + 1];
                     arr[j + 1] = temp;
-                    swapped = true;
                 }
             }
-            // if no two elements were swapped by inner loop, then break
-            if (swapped == false)
-                break;
         }
     }
 
-    /* A simple function to run the sort */
     public static void main(String args[]) {
-        BubbleSortExample ob = new BubbleSortExample();
-        int arr[] = {64, 34, 25, 12, 22, 11, 90};
+        SimpleBubbleSort ob = new SimpleBubbleSort();
+        int arr[] = {5, 1, 4, 2, 8};
         ob.bubbleSort(arr);
     }
 }`;
@@ -59,27 +50,19 @@ async function* streamAIResponse<T>(readableStream: ReadableStream): AsyncGenera
     
     buffer += decoder.decode(value, { stream: true });
 
-    // Process buffer line-by-line for JSON objects
-    let lastIndex = 0;
-    while(true) {
-        const nextNewline = buffer.indexOf('}', lastIndex);
-        if (nextNewline === -1) break;
+    // Process buffer, looking for complete JSON objects
+    while (true) {
+        const match = buffer.match(/({.*?})/);
+        if (!match) break;
 
-        const jsonString = buffer.substring(lastIndex, nextNewline + 1);
-        
-        if (jsonString.trim()) {
-            try {
-                const parsed = JSON.parse(jsonString);
-                yield parsed;
-                buffer = buffer.substring(nextNewline + 1);
-                lastIndex = 0;
-            } catch(e) {
-                // Incomplete JSON object, wait for more data
-                lastIndex = nextNewline + 1;
-            }
-        } else {
-             buffer = buffer.substring(nextNewline + 1);
-             lastIndex = 0;
+        const jsonString = match[1];
+        try {
+            const parsed = JSON.parse(jsonString);
+            yield parsed;
+            buffer = buffer.substring(buffer.indexOf(jsonString) + jsonString.length);
+        } catch (e) {
+            // Incomplete JSON object, break and wait for more data
+            break;
         }
     }
   }
