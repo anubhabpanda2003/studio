@@ -23,13 +23,8 @@ const AlgorithmDetectionOutputSchema = z.object({
 });
 export type AlgorithmDetectionOutput = z.infer<typeof AlgorithmDetectionOutputSchema>;
 
-export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput): Promise<AlgorithmDetectionOutput> {
-  return detectAndVisualizeAlgorithmFlow(input);
-}
-
-export async function detectAndVisualizeAlgorithmStream(input: AlgorithmDetectionInput): Promise<ReadableStream> {
-    const { stream } = await detectAndVisualizeAlgorithmFlow(input, { stream: true });
-    return stream;
+export async function detectAndVisualizeAlgorithm(input: AlgorithmDetectionInput) {
+  return await detectAndVisualizeAlgorithmFlow(input, { stream: true });
 }
 
 const algorithmDetectionPrompt = ai.definePrompt({
@@ -47,10 +42,7 @@ const algorithmDetectionPrompt = ai.definePrompt({
   Supported Algorithms: Bubble Sort
 
   Java Code:
-  {{javaCode}}
-
-  Output your response as a JSON object conforming to the following schema:
-  ${JSON.stringify(AlgorithmDetectionOutputSchema.shape, null, 2)}`,
+  {{javaCode}}`,
 });
 
 const detectAndVisualizeAlgorithmFlow = ai.defineFlow(
@@ -58,18 +50,10 @@ const detectAndVisualizeAlgorithmFlow = ai.defineFlow(
     name: 'detectAndVisualizeAlgorithmFlow',
     inputSchema: AlgorithmDetectionInputSchema,
     outputSchema: AlgorithmDetectionOutputSchema,
+    stream: true
   },
-  async (input, streamingCallback) => {
-    
-    if (streamingCallback) {
-        const {stream, response} = await algorithmDetectionPrompt(input, {stream: true});
-        for await (const chunk of stream) {
-            streamingCallback(chunk);
-        }
-        return (await response).output!;
-    } else {
-        const {output} = await algorithmDetectionPrompt(input);
-        return output!;
-    }
+  async (input) => {
+    const { stream } = await algorithmDetectionPrompt(input, {stream: true});
+    return stream;
   }
 );

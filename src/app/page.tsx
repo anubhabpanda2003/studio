@@ -39,9 +39,7 @@ const defaultJavaCode = `public class BubbleSortExample {
     }
 }`;
 
-
-// Helper to process the stream from the AI
-async function* streamAIResponse<T>(readableStream: ReadableStream<Uint8Array>): AsyncGenerator<Partial<T>> {
+async function* streamAIResponse<T>(readableStream: ReadableStream<any>): AsyncGenerator<Partial<T>> {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -58,23 +56,33 @@ async function* streamAIResponse<T>(readableStream: ReadableStream<Uint8Array>):
       }
       break;
     }
-
-    buffer += decoder.decode(value, { stream: true });
     
-    // Check for one or more complete JSON objects
-    const parts = buffer.split('\n');
-    
-    // The last part might be incomplete, so we keep it in the buffer
-    buffer = parts.pop() || '';
+    // value can be a Uint8Array or a string depending on the environment.
+    buffer += typeof value === 'string' ? value : decoder.decode(value, { stream: true });
 
-    for (const part of parts) {
-      if (part.trim()) {
-        try {
-          yield JSON.parse(part);
-        } catch (e) {
-          console.warn("Could not parse JSON chunk from stream:", part, e);
+    // Handle multiple JSON objects in a single chunk
+    let lastIndex = 0;
+    while(true) {
+        const nextNewline = buffer.indexOf('}', lastIndex);
+        if (nextNewline === -1) break;
+
+        const jsonString = buffer.substring(lastIndex, nextNewline + 1);
+        
+        if (jsonString.trim()) {
+            try {
+                yield JSON.parse(jsonString);
+                // Move buffer past the parsed chunk
+                buffer = buffer.substring(nextNewline + 1);
+                lastIndex = 0;
+            } catch(e) {
+                // Incomplete JSON object, wait for more data
+                lastIndex = nextNewline + 1;
+            }
+        } else {
+             // Empty string, just advance
+             buffer = buffer.substring(nextNewline + 1);
+             lastIndex = 0;
         }
-      }
     }
   }
 }
